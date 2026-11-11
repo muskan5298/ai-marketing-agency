@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>AI Marketing Agency Dashboard</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <div class="brand-block">
+          <div class="brand-mark">AI</div>
+          <div>
+            <p class="eyebrow">Local agency operations</p>
+            <h1>AI Marketing Agency</h1>
+          </div>
+        </div>
+        <div class="status-pill"><span class="dot"></span> Draft mode</div>
+      </header>
+
+      <main class="dashboard">
+        <section class="summary-grid" aria-label="Dashboard summary">
+          <article class="summary-card accent">
+            <span class="label">Agent roles</span>
+            <strong id="agent-count">0</strong>
+            <small>Eight local employees</small>
+          </article>
+
+          <article class="summary-card">
+            <span class="label">Active tasks</span>
+            <strong id="active-task-count">0</strong>
+            <small>In progress</small>
+          </article>
+
+          <article class="summary-card">
+            <span class="label">Completed tasks</span>
+            <strong id="completed-task-count">0</strong>
+            <small>Logged</small>
+          </article>
+
+          <article class="summary-card">
+            <span class="label">Marketing campaigns</span>
+            <strong id="campaign-count">0</strong>
+            <small>Draft tracking</small>
+          </article>
+
+          <article class="summary-card">
+            <span class="label">Generated reports</span>
+            <strong id="report-count">0</strong>
+            <small>Local files</small>
+          </article>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <h2>Agency team</h2>
+            <span class="muted">Eight active roles</span>
+          </div>
+          <div class="agent-grid" id="agent-grid"></div>
+        </section>
+
+        <section class="panel workflow-panel">
+          <div class="section-heading">
+            <h2>Agency workflow</h2>
+            <span class="muted">Draft routing</span>
+          </div>
+          <div class="workflow">
+            <div class="workflow-step">
+              <span class="step-tag">1</span>
+              <div>
+                <h3>Chief of Staff</h3>
+                <p>Coordinates priorities, tracks tasks, and reviews the agency brief.</p>
+              </div>
+            </div>
+
+            <div class="workflow-step">
+              <span class="step-tag">2</span>
+              <div>
+                <h3>Specialists</h3>
+                <p>Research, content, SEO, and strategy teams prepare their draft recommendations.</p>
+              </div>
+            </div>
+
+            <div class="workflow-step">
+              <span class="step-tag">3</span>
+              <div>
+                <h3>Draft reports</h3>
+                <p>Each output is stored locally as a Markdown report for review.</p>
+              </div>
+            </div>
+
+            <div class="workflow-step">
+              <span class="step-tag">4</span>
+              <div>
+                <h3>Human approval</h3>
+                <p>Any real publishing, sending, or spending remains blocked until approved.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <h2>Recent reports</h2>
+            <span class="muted">Local markdown files</span>
+          </div>
+          <ul class="report-list" id="report-list"></ul>
+        </section>
+
+        <section class="panel">
+          <div class="section-heading">
+            <h2>Task and campaign status</h2>
+            <span class="muted">Current state</span>
+          </div>
+
+          <div class="status-columns">
+            <div class="status-block">
+              <h3>Tasks</h3>
+              <ul class="status-list" id="task-list"></ul>
+            </div>
+
+            <div class="status-block">
+              <h3>Campaigns</h3>
+              <ul class="status-list" id="campaign-list"></ul>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <script src="data.json"></script>
+    <script>
+      const data = window.__agencyData || {
+        employees: [],
+        tasks: [],
+        campaigns: [],
+        reports: []
+      };
+
+      const getStatusClass = (status = 'draft') => {
+        const value = String(status).toLowerCase();
+        if (value.includes('active') || value.includes('available')) return 'is-active';
+        if (value.includes('completed') || value.includes('done')) return 'is-complete';
+        if (value.includes('draft')) return 'is-draft';
+        return 'is-default';
+      };
+
+      const renderSummary = () => {
+        const employees = data.employees || [];
+        const tasks = data.tasks || [];
+        const campaigns = data.campaigns || [];
+        const reports = data.reports || [];
+
+        document.getElementById('agent-count').textContent = String(employees.length);
+        document.getElementById('active-task-count').textContent = String(
+          tasks.filter((task) => String(task.status || '').toLowerCase() === 'active').length
+        );
+        document.getElementById('completed-task-count').textContent = String(
+          tasks.filter((task) => String(task.status || '').toLowerCase() === 'completed').length
+        );
+        document.getElementById('campaign-count').textContent = String(campaigns.length);
+        document.getElementById('report-count').textContent = String(reports.length);
+      };
+
+      const renderAgents = () => {
+        const employees = data.employees || [];
+        const grid = document.getElementById('agent-grid');
+
+        grid.innerHTML = employees
+          .map((employee) => {
+            const initials = (employee.name || '')
+              .split(' ')
+              .map((part) => part[0])
+              .slice(0, 2)
+              .join('')
+              .toUpperCase();
+
+            const status = employee.status || 'available';
+
+            return `
+              <article class="agent-card">
+                <div class="agent-header">
+                  <div class="agent-icon">${initials}</div>
+                  <div class="agent-meta">
+                    <h3>${employee.name}</h3>
+                    <span class="status-badge ${getStatusClass(status)}">${status}</span>
+                  </div>
+                </div>
+                <p>${employee.role}</p>
+              </article>
+            `;
+          })
+          .join('');
+      };
+
+      const renderReports = () => {
+        const reports = data.reports || [];
+        const list = document.getElementById('report-list');
+
+        list.innerHTML = reports.length
+          ? reports
+              .map((report) => {
+                const name = report.name || report;
+                const status = report.status || 'draft';
+                return `
+                  <li>
+                    <a href="../reports/${name}" target="_blank" rel="noreferrer">${name}</a>
+                    <span class="mini-badge ${getStatusClass(status)}">${status}</span>
+                  </li>
+                `;
+              })
+              .join('')
+          : '<li class="empty">No reports yet.</li>';
+      };
+
+      const renderStatusList = (id, items, fallbackLabel) => {
+        const list = document.getElementById(id);
+        const entries = items && items.length ? items : [{ name: fallbackLabel, status: 'draft' }];
+
+        list.innerHTML = entries
+          .map((item) => {
+            const name = item.name || item;
+            const status = item.status || 'draft';
+            const owner = item.owner ? `<div class="status-owner">Owner: ${item.owner}</div>` : '';
+            return `
+              <li>
+                <div class="status-item">
+                  <span class="status-name">${name}</span>
+                  ${owner}
+                </div>
+                <span class="status-badge ${getStatusClass(status)}">${status}</span>
+              </li>
+            `;
+          })
+          .join('');
+      };
+
+      renderSummary();
+      renderAgents();
+      renderReports();
+      renderStatusList('task-list', data.tasks || [], 'No active tasks');
+      renderStatusList('campaign-list', data.campaigns || [], 'No campaigns');
+    </script>
+  </body>
+</html>

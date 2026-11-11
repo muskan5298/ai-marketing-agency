@@ -1,0 +1,61 @@
+{
+  "generatedAt": "2026-11-10T00:00:00Z",
+  "tasks": [
+    {
+      "id": "1794306939286-18c8dc",
+      "name": "Campaign kickoff",
+      "status": "active",
+      "owner": "Chief of Staff",
+      "createdAt": "2026-11-10T10:35:39.286Z"
+    },
+    {
+      "id": "2026-11-11-market-research",
+      "name": "Audience and competitor review",
+      "status": "active",
+      "owner": "Market Research Analyst",
+      "createdAt": "2026-11-11T00:00:00Z"
+    },
+    {
+      "id": "2026-11-11-content",
+      "name": "Instagram draft package",
+      "status": "active",
+      "owner": "Content Creator",
+      "createdAt": "2026-11-11T00:00:00Z"
+    },
+    {
+      "id": "2026-11-11-seo",
+      "name": "Keyword and metadata review",
+      "status": "active",
+      "owner": "SEO Specialist",
+      "createdAt": "2026-11-11T00:00:00Z"
+    },
+    {
+      "id": "2026-11-11-strategy",
+      "name": "Seven-day campaign plan",
+      "status": "active",
+      "owner": "Marketing Strategist",
+      "createdAt": "2026-11-11T00:00:00Z"
+    },
+    {
+      "id": "2026-11-11-performance",
+      "name": "KPI and ROI analysis",
+      "status": "draft",
+      "owner": "Performance Analyst",
+      "createdAt": "2026-11-11T00:00:00Z"
+    },
+    {
+      "id": "2026-11-11-campaign-builder",
+      "name": "Channel plan and creative brief",
+      "status": "draft",
+      "owner": "Campaign Builder",
+      "createdAt": "2026-11-11T00:00:00Z"
+    },
+    {
+      "id": "2026-11-11-technical-audit",
+      "name": "Report and accessibility audit",
+      "status": "draft",
+      "owner": "Technical Auditor",
+      "createdAt": "2026-11-11T00:00:00Z"
+    }
+  ]
+}
