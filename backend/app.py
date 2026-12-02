@@ -5,9 +5,9 @@ import os
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from analysis import analyze_sales, read_sales_dataset
+from backend.analysis import analyze_sales, read_sales_dataset
 
-app = FastAPI(title="AI Sales and Revenue Analytics API", version="1.0.0")
+app = FastAPI(title="AI Sales and Revenue Analytics API", version="1.0.1")
 
 origins = [
     origin.strip()
@@ -36,6 +36,10 @@ async def analyze(file: UploadFile = File(...)):
     if not file.filename:
         raise HTTPException(status_code=400, detail="A CSV or Excel filename is required.")
 
+    suffix = file.filename.lower().rsplit(".", 1)[-1] if "." in file.filename else ""
+    if suffix not in {"csv", "xlsx", "xls"}:
+        raise HTTPException(status_code=400, detail="Upload a CSV, XLSX, or XLS file.")
+
     content = await file.read()
     if not content:
         raise HTTPException(status_code=400, detail="The uploaded file is empty.")
@@ -47,7 +51,7 @@ async def analyze(file: UploadFile = File(...)):
         result = analyze_sales(df)
     except ImportError as exc:
         raise HTTPException(status_code=500, detail="Excel support is not installed on the server.") from exc
-    except ValueError as exc:
+    except (ValueError, UnicodeDecodeError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
     return result
