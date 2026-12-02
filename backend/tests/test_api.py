@@ -29,3 +29,16 @@ def test_analyze_csv_upload():
 def test_analyze_rejects_unsupported_file():
     response = client.post("/api/sales/analyze", files={"file": ("sales.txt", "hello", "text/plain")})
     assert response.status_code == 400
+
+
+def test_github_pages_cors_preflight():
+    response = client.options(
+        "/api/sales/analyze",
+        headers={
+            "Origin": "https://muskan5298.github.io",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+    )
+    assert response.status_code == 200
+    assert response.headers["access-control-allow-origin"] == "https://muskan5298.github.io"

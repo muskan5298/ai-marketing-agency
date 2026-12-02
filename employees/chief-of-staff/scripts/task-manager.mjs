@@ -76,4 +76,15 @@ const main = () => {
   process.exit(1);
 };
 
+
+// Repository self-test hook used by .github/scripts/selftests.mjs.
+if (process.argv[2] === '--selftest') {
+  const data = read();
+  if (!data || !Array.isArray(data.tasks)) {
+    throw new Error('task-log.json must contain a tasks array.');
+  }
+  console.log('task-manager: selftest PASS');
+  process.exit(0);
+}
+
 main();
