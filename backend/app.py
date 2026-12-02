@@ -22,7 +22,7 @@ app.add_middleware(
     allow_origins=origins,
     # Explicitly allow the published GitHub Pages origin even if a Render
     # Blueprint environment value is stale or has not yet synced.
-        allow_origin_regex=r"^https://muskan5298\.github\.io$"
+        allow_origin_regex=r"^https://muskan5298\.github\.io$",
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
