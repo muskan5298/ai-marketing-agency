@@ -1,0 +1,31 @@
+from fastapi.testclient import TestClient
+
+from backend.app import app
+
+client = TestClient(app)
+
+
+def test_health_endpoint():
+    response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "ok"
+
+
+def test_analyze_csv_upload():
+    csv = (
+        "order_id,date,product,customer_segment,revenue\n"
+        "1,2026-01-01,Tea,New,100\n"
+        "2,2026-02-01,Coffee,Returning,200\n"
+        "3,2026-03-01,Tea,New,300\n"
+    )
+    response = client.post("/api/sales/analyze", files={"file": ("sales.csv", csv, "text/csv")})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["total_revenue"] == 600.0
+    assert payload["total_orders"] == 3
+    assert payload["forecast"]["available"] is True
+
+
+def test_analyze_rejects_unsupported_file():
+    response = client.post("/api/sales/analyze", files={"file": ("sales.txt", "hello", "text/plain")})
+    assert response.status_code == 400
