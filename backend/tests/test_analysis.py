@@ -9,6 +9,18 @@ def test_normalize_columns_accepts_common_aliases():
     assert resolved == {"date": "Order Date", "revenue": "Sales Amount", "product": "Product Name"}
 
 
+@pytest.mark.parametrize("header", ["Total Revenue", "Total Sales", "Revenue (EUR)", "Net Sales", "Order Total"])
+def test_normalize_columns_accepts_revenue_header_variants(header):
+    assert normalize_columns([header]).get("revenue") == header
+
+
+def test_csv_reader_handles_utf8_bom_and_semicolon_delimiter():
+    content = "\ufeffDate;Product;Total Revenue\n2026-01-01;Tea;12.50\n".encode("utf-8")
+    frame = read_sales_dataset(content, "sales.csv")
+    assert list(frame.columns) == ["Date", "Product", "Total Revenue"]
+    assert float(frame.iloc[0]["Total Revenue"]) == 12.5
+
+
 def test_analyze_sales_calculates_revenue_and_orders():
     frame = pd.DataFrame({
         "order_id": ["A", "B", "C"],
@@ -28,8 +40,8 @@ def test_analyze_sales_calculates_revenue_and_orders():
     assert result["data_quality"]["analyzed_rows"] == 3
 
 
-def test_analyze_sales_rejects_missing_revenue_column():
-    with pytest.raises(ValueError, match="Revenue column is required"):
+def test_analyze_sales_rejects_missing_revenue_column_with_headers():
+    with pytest.raises(ValueError, match="Columns detected in your file"):
         analyze_sales(pd.DataFrame({"date": ["2026-01-01"], "product": ["Tea"]}))
 
 
