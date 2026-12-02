@@ -146,7 +146,7 @@
           <div class="upload-controls">
             <label class="api-url-field">
               <span>Backend URL</span>
-              <input id="sales-api-url" type="url" placeholder="https://your-service.example" />
+              <input id="sales-api-url" type="url" placeholder="https://your-service.onrender.com" />
             </label>
             <label class="file-field">
               <span>Select CSV or Excel</span>
@@ -154,7 +154,7 @@
             </label>
             <button class="upload-button" id="sales-upload-button" type="button">Analyze dataset</button>
           </div>
-          <p class="data-note" id="sales-status">Upload a dataset to calculate verified metrics. Forecasts are estimates, not guarantees.</p>
+          <p class="data-note" id="sales-status">Upload a dataset to calculate metrics. Enter your deployed Render API URL above; forecasts are estimates, not guarantees.</p>
         </section>
 
         <section class="summary-grid sales-summary" aria-label="Sales dashboard summary">
@@ -309,8 +309,6 @@
         .replaceAll("'", '&#039;');
 
       const formatCurrency = (value) => new Intl.NumberFormat(undefined, {
-        style: 'currency',
-        currency: 'USD',
         maximumFractionDigits: 2
       }).format(Number(value || 0));
 
@@ -332,7 +330,7 @@
       });
 
       const apiUrlInput = document.getElementById('sales-api-url');
-      apiUrlInput.value = localStorage.getItem('sales-api-url') || 'http://127.0.0.1:8001';
+      apiUrlInput.value = localStorage.getItem('sales-api-url') || '';
 
       const renderListTable = (id, rows, labelKey, valueKey) => {
         const element = document.getElementById(id);
@@ -371,7 +369,7 @@
 
         const button = document.getElementById('sales-upload-button');
         button.disabled = true;
-        status.textContent = 'Analyzing the dataset locally with Pandas...';
+        status.textContent = 'Uploading dataset to the configured analytics API...';
         status.className = 'data-note';
 
         const form = new FormData();
