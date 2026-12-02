@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import re
 from typing import Iterable
 
@@ -7,8 +8,12 @@ import pandas as pd
 
 
 COLUMN_ALIASES = {
-    "date": ("date", "order_date", "sale_date", "transaction_date", "invoice_date"),
-    "revenue": ("revenue", "sales", "sales_amount", "total", "amount", "order_amount"),
+    "date": ("date", "order_date", "sale_date", "transaction_date", "invoice_date", "created_at", "month"),
+    "revenue": (
+        "revenue", "total_revenue", "sales", "total_sales", "sales_amount",
+        "net_sales", "gross_sales", "total", "amount", "order_amount",
+        "order_total", "transaction_amount", "line_total", "total_amount",
+    ),
     "order": ("order_id", "order", "transaction_id", "invoice_id", "sale_id"),
     "product": ("product", "product_name", "item", "item_name", "sku"),
     "customer": ("customer_id", "customer", "client_id", "client"),
@@ -25,6 +30,7 @@ def normalize_columns(columns: Iterable[str]) -> dict[str, str]:
     normalized_to_original: dict[str, str] = {}
     for original in columns:
         normalized = re.sub(r"[^a-z0-9]+", "_", str(original).strip().lower()).strip("_")
+        normalized = re.sub(r"_+", "_", normalized)
         normalized_to_original[normalized] = str(original)
 
     resolved: dict[str, str] = {}
@@ -33,15 +39,29 @@ def normalize_columns(columns: Iterable[str]) -> dict[str, str]:
             if alias in normalized_to_original:
                 resolved[canonical] = normalized_to_original[alias]
                 break
+
+    # Accept clearly labelled variants such as "Revenue (EUR)" or "Total Sales USD".
+    if "revenue" not in resolved:
+        for normalized, original in normalized_to_original.items():
+            tokens = set(normalized.split("_"))
+            if tokens.intersection({"revenue", "sales"}) or (
+                "amount" in tokens and tokens.intersection({"order", "transaction", "total"})
+            ):
+                resolved["revenue"] = original
+                break
+
     return resolved
 
 
 def read_sales_dataset(content: bytes, filename: str) -> pd.DataFrame:
-    import io
-
     suffix = filename.lower().rsplit(".", 1)[-1] if "." in filename else ""
     if suffix == "csv":
-        return pd.read_csv(io.BytesIO(content))
+        # utf-8-sig safely removes Excel's UTF-8 BOM; delimiter inference handles
+        # comma, semicolon, and tab-separated exports.
+        try:
+            return pd.read_csv(io.BytesIO(content), encoding="utf-8-sig", sep=None, engine="python", skipinitialspace=True)
+        except UnicodeDecodeError:
+            return pd.read_csv(io.BytesIO(content), encoding="latin-1", sep=None, engine="python", skipinitialspace=True)
     if suffix in {"xlsx", "xls"}:
         return pd.read_excel(io.BytesIO(content), engine="openpyxl" if suffix == "xlsx" else None)
     raise ValueError("Unsupported file type. Upload a CSV or Excel .xlsx/.xls file.")
@@ -53,15 +73,26 @@ def analyze_sales(df: pd.DataFrame) -> dict:
 
     resolved = normalize_columns(df.columns)
     if "revenue" not in resolved:
+        found = ", ".join(str(column) for column in df.columns)
         raise ValueError(
-            "Revenue column is required. Accepted names include revenue, sales, sales_amount, total, amount, or order_amount."
+            "Revenue column not found. Use a header such as revenue, total_revenue, "
+            "sales, total_sales, sales_amount, amount, or order_amount. "
+            f"Columns detected in your file: {found or '(none)'}."
         )
 
     revenue_col = resolved["revenue"]
-    revenue = pd.to_numeric(df[revenue_col], errors="coerce")
+    revenue = pd.to_numeric(
+        df[revenue_col].astype("string").str.replace(r"[$€£,]", "", regex=True).str.strip(),
+        errors="coerce",
+    )
     valid_revenue = revenue.notna()
     clean = df.loc[valid_revenue].copy()
     clean["__revenue"] = revenue.loc[valid_revenue]
+
+    if clean.empty:
+        raise ValueError(
+            f"Revenue column '{revenue_col}' was found, but it contains no numeric values."
+        )
 
     total_revenue = float(clean["__revenue"].sum())
 
@@ -137,7 +168,6 @@ def analyze_sales(df: pd.DataFrame) -> dict:
     conversion: dict | None = None
     if "pipeline" in resolved:
         pipeline = clean[resolved["pipeline"]].astype("string").str.strip().str.lower()
-        won_count = 0
         if "won" in resolved:
             won_values = clean[resolved["won"]]
             won_count = int(won_values.astype("string").str.lower().isin({"true", "1", "yes", "won", "closed won"}).sum())
