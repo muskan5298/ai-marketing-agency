@@ -15,14 +15,14 @@ A student-built prototype combining an **AI Marketing Agency** with a **Sales & 
 
 The dashboard presents eight roles:
 
-1. Chief of Staff — coordinates work and reviews the agency brief.
-2. Market Research Analyst — audience and competitor research.
-3. Content Creator — social and blog content drafts.
-4. SEO Specialist — keyword and metadata recommendations.
-5. Marketing Strategist — campaign strategy and channel direction.
-6. Performance Analyst — KPI and ROI review.
-7. Campaign Builder — channel plans and creative briefs.
-8. Technical Auditor — report completeness and accessibility checks.
+1. Chief of Staff : coordinates work and reviews the agency brief.
+2. Market Research Analyst : audience and competitor research.
+3. Content Creator : social and blog content drafts.
+4. SEO Specialist : keyword and metadata recommendations.
+5. Marketing Strategist : campaign strategy and channel direction.
+6. Performance Analyst : KPI and ROI review.
+7. Campaign Builder : channel plans and creative briefs.
+8. Technical Auditor : report completeness and accessibility checks.
 
 The dashboard reads its display data from `employees/chief-of-staff/dashboard/data.json`. Local task records are stored in `employees/chief-of-staff/task-log.json`; Markdown reports are stored in `employees/chief-of-staff/reports/`.
 
