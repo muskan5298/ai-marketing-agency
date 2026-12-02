@@ -6,3 +6,8 @@
 credentials.json
 node_modules/
 .DS_Store
+backend/.venv/
+backend/uploads/
+backend/**/__pycache__/
+backend/.pytest_cache/
+*.py[cod]

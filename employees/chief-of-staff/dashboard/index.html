@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>AI Marketing Agency Dashboard</title>
+    <title>AI Business Intelligence Agency Dashboard</title>
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
@@ -19,7 +19,12 @@
         <div class="status-pill"><span class="dot"></span> Draft mode</div>
       </header>
 
-      <main class="dashboard">
+      <nav class="department-selector" aria-label="Agency department">
+        <button class="department-button is-selected" type="button" data-department="marketing">Marketing Agency</button>
+        <button class="department-button" type="button" data-department="sales">Sales &amp; Revenue Analytics</button>
+      </nav>
+
+      <main class="dashboard department-view" id="marketing-view">
         <section class="summary-grid" aria-label="Dashboard summary">
           <article class="summary-card accent">
             <span class="label">Agent roles</span>
@@ -125,6 +130,66 @@
               <ul class="status-list" id="campaign-list"></ul>
             </div>
           </div>
+        </section>
+      </main>
+
+      <main class="dashboard department-view" id="sales-view" hidden>
+        <section class="panel sales-upload-panel">
+          <div class="section-heading">
+            <div>
+              <p class="eyebrow">Sales &amp; Revenue Analytics</p>
+              <h2>Upload sales dataset</h2>
+            </div>
+            <span class="muted">CSV or Excel, up to 20 MB</span>
+          </div>
+
+          <div class="upload-controls">
+            <label class="api-url-field">
+              <span>Backend URL</span>
+              <input id="sales-api-url" type="url" placeholder="https://your-service.example" />
+            </label>
+            <label class="file-field">
+              <span>Select CSV or Excel</span>
+              <input id="sales-file" type="file" accept=".csv,.xlsx,.xls,text/csv" />
+            </label>
+            <button class="upload-button" id="sales-upload-button" type="button">Analyze dataset</button>
+          </div>
+          <p class="data-note" id="sales-status">Upload a dataset to calculate verified metrics. Forecasts are estimates, not guarantees.</p>
+        </section>
+
+        <section class="summary-grid sales-summary" aria-label="Sales dashboard summary">
+          <article class="summary-card accent"><span class="label">Total revenue</span><strong id="sales-revenue">Not loaded</strong><small>Analyzed dataset</small></article>
+          <article class="summary-card"><span class="label">Total orders</span><strong id="sales-orders">Not loaded</strong><small>Unique orders when available</small></article>
+          <article class="summary-card"><span class="label">Average order value</span><strong id="sales-aov">Not loaded</strong><small>Revenue per order</small></article>
+          <article class="summary-card"><span class="label">Revenue growth</span><strong id="sales-growth">Not loaded</strong><small>Latest month versus prior month</small></article>
+          <article class="summary-card"><span class="label">Sales conversion</span><strong id="sales-conversion">Not applicable</strong><small>Shown only with pipeline data</small></article>
+        </section>
+
+        <section class="sales-grid">
+          <article class="panel sales-panel">
+            <div class="section-heading"><h2>Monthly sales trend</h2><span class="muted">Revenue by month</span></div>
+            <div id="sales-monthly" class="simple-table empty-state">No dataset loaded.</div>
+          </article>
+
+          <article class="panel sales-panel">
+            <div class="section-heading"><h2>Top-selling products</h2><span class="muted">Revenue ranking</span></div>
+            <div id="sales-products" class="simple-table empty-state">No dataset loaded.</div>
+          </article>
+
+          <article class="panel sales-panel">
+            <div class="section-heading"><h2>Customer segments</h2><span class="muted">Revenue by segment</span></div>
+            <div id="sales-segments" class="simple-table empty-state">No dataset loaded.</div>
+          </article>
+
+          <article class="panel sales-panel">
+            <div class="section-heading"><h2>Revenue forecast</h2><span class="muted">Estimate only</span></div>
+            <div id="sales-forecast" class="forecast-block empty-state">Upload at least 3 dated months to produce an estimate.</div>
+          </article>
+
+          <article class="panel sales-panel sales-wide">
+            <div class="section-heading"><h2>Data quality and calculation audit</h2><span class="muted">Local analysis record</span></div>
+            <div id="sales-quality" class="simple-table empty-state">No dataset loaded.</div>
+          </article>
         </section>
       </main>
     </div>
@@ -235,6 +300,142 @@
           })
           .join('');
       };
+
+      const escapeHtml = (value) => String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#039;');
+
+      const formatCurrency = (value) => new Intl.NumberFormat(undefined, {
+        style: 'currency',
+        currency: 'USD',
+        maximumFractionDigits: 2
+      }).format(Number(value || 0));
+
+      const departmentButtons = document.querySelectorAll('[data-department]');
+      const marketingView = document.getElementById('marketing-view');
+      const salesView = document.getElementById('sales-view');
+
+      const selectDepartment = (department) => {
+        const showSales = department === 'sales';
+        marketingView.hidden = showSales;
+        salesView.hidden = !showSales;
+        departmentButtons.forEach((button) => {
+          button.classList.toggle('is-selected', button.dataset.department === department);
+        });
+      };
+
+      departmentButtons.forEach((button) => {
+        button.addEventListener('click', () => selectDepartment(button.dataset.department));
+      });
+
+      const apiUrlInput = document.getElementById('sales-api-url');
+      apiUrlInput.value = localStorage.getItem('sales-api-url') || 'http://127.0.0.1:8001';
+
+      const renderListTable = (id, rows, labelKey, valueKey) => {
+        const element = document.getElementById(id);
+        if (!rows.length) {
+          element.className = 'simple-table empty-state';
+          element.textContent = 'No matching column or data found.';
+          return;
+        }
+        element.className = 'simple-table';
+        element.innerHTML = rows.map((row) => `
+          <div class="table-row">
+            <span>${escapeHtml(row[labelKey])}</span>
+            <strong>${formatCurrency(row[valueKey])}</strong>
+          </div>
+        `).join('');
+      };
+
+      const analyzeSalesFile = async () => {
+        const fileInput = document.getElementById('sales-file');
+        const file = fileInput.files[0];
+        const status = document.getElementById('sales-status');
+
+        if (!file) {
+          status.textContent = 'Select a CSV or Excel file before analyzing.';
+          status.className = 'data-note is-error';
+          return;
+        }
+
+        const apiUrl = apiUrlInput.value.trim().replace(/\/$/, '');
+        if (!apiUrl) {
+          status.textContent = 'Enter the deployed or local backend URL.';
+          status.className = 'data-note is-error';
+          return;
+        }
+        localStorage.setItem('sales-api-url', apiUrl);
+
+        const button = document.getElementById('sales-upload-button');
+        button.disabled = true;
+        status.textContent = 'Analyzing the dataset locally with Pandas...';
+        status.className = 'data-note';
+
+        const form = new FormData();
+        form.append('file', file);
+
+        try {
+          const response = await fetch(`${apiUrl}/api/sales/analyze`, {
+            method: 'POST',
+            body: form
+          });
+          const result = await response.json();
+          if (!response.ok) {
+            throw new Error(result.detail || 'The dataset could not be analyzed.');
+          }
+
+          document.getElementById('sales-revenue').textContent = formatCurrency(result.total_revenue);
+          document.getElementById('sales-orders').textContent = result.total_orders.toLocaleString();
+          document.getElementById('sales-aov').textContent = formatCurrency(result.average_order_value);
+          document.getElementById('sales-growth').textContent = result.revenue_growth_percent === null
+            ? 'Insufficient history'
+            : `${result.revenue_growth_percent.toFixed(2)}%`;
+
+          const conversion = result.sales_conversion;
+          document.getElementById('sales-conversion').textContent = conversion
+            ? `${conversion.conversion_rate === null ? 'Unavailable' : `${conversion.conversion_rate.toFixed(2)}%`}`
+            : 'Not applicable';
+
+          renderListTable('sales-monthly', result.monthly_sales_trends, 'month', 'revenue');
+          renderListTable('sales-products', result.top_selling_products, 'product', 'revenue');
+          renderListTable('sales-segments', result.customer_segments, 'segment', 'revenue');
+
+          const forecast = document.getElementById('sales-forecast');
+          if (result.forecast.available) {
+            forecast.className = 'forecast-block';
+            forecast.innerHTML = `
+              <strong>Estimate: ${formatCurrency(result.forecast.next_month_revenue)}</strong>
+              <p>Next month, based on ${result.forecast.historical_months} months of historical revenue.</p>
+              <small>${escapeHtml(result.forecast.method)}. This is an estimate, not a guarantee.</small>
+            `;
+          } else {
+            forecast.className = 'forecast-block is-warning';
+            forecast.innerHTML = `<strong>${escapeHtml(result.forecast.label)}</strong><p>${escapeHtml(result.forecast.reason)}</p>`;
+          }
+
+          const quality = result.data_quality;
+          document.getElementById('sales-quality').className = 'simple-table';
+          document.getElementById('sales-quality').innerHTML = `
+            <div class="table-row"><span>Input rows</span><strong>${quality.input_rows.toLocaleString()}</strong></div>
+            <div class="table-row"><span>Analyzed rows</span><strong>${quality.analyzed_rows.toLocaleString()}</strong></div>
+            <div class="table-row"><span>Invalid revenue rows</span><strong>${quality.rows_with_invalid_revenue.toLocaleString()}</strong></div>
+            <div class="table-row"><span>Profit data</span><strong>${Object.keys(result.profit_metrics).length ? 'Available' : 'Not provided'}</strong></div>
+          `;
+
+          status.textContent = `Analysis complete for ${file.name}. Data quality: ${quality.rows_with_invalid_revenue} invalid revenue row(s).`;
+          status.className = 'data-note';
+        } catch (error) {
+          status.textContent = error instanceof Error ? error.message : 'The backend request failed.';
+          status.className = 'data-note is-error';
+        } finally {
+          button.disabled = false;
+        }
+      };
+
+      document.getElementById('sales-upload-button').addEventListener('click', analyzeSalesFile);
 
       renderSummary();
       renderAgents();
