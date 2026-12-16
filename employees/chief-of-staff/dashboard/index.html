@@ -65,6 +65,28 @@
           <div class="agent-grid" id="agent-grid"></div>
         </section>
 
+        <section class="panel" id="chief-workspace" hidden>
+          <div class="section-heading">
+            <div><p class="eyebrow">Project manager workspace</p><h2>Chief of Staff</h2></div>
+            <button class="upload-button" id="close-chief-workspace" type="button">Close</button>
+          </div>
+          <p class="muted">Create and assign agency tasks, update progress, and prepare a daily brief. Records are saved in this browser only.</p>
+          <form id="chief-task-form" class="chief-task-form">
+            <label>Task title<input id="chief-task-title" required maxlength="120" placeholder="e.g. Prepare Instagram launch content"></label>
+            <label>Assign to<select id="chief-task-owner" required></select></label>
+            <label>Due date<input id="chief-task-due" type="date"></label>
+            <button class="upload-button" type="submit">Add task</button>
+          </form>
+          <div class="section-heading"><h3>Task board</h3><span class="muted" id="chief-task-total">0 tasks</span></div>
+          <div id="chief-task-board" class="chief-task-board"></div>
+          <div class="chief-brief-actions">
+            <button class="upload-button" id="generate-chief-brief" type="button">Generate daily brief</button>
+            <button class="department-button" id="copy-chief-brief" type="button">Copy brief</button>
+          </div>
+          <textarea id="chief-brief-output" rows="10" readonly placeholder="Your daily agency brief will appear here."></textarea>
+          <p class="data-note" id="chief-workspace-status" aria-live="polite"></p>
+        </section>
+
         <section class="panel workflow-panel">
           <div class="section-heading">
             <h2>Agency workflow</h2>
@@ -253,6 +275,7 @@
                   </div>
                 </div>
                 <p>${employee.role}</p>
+                <button class="agent-open-button" type="button" data-open-agent="${escapeHtml(employee.name)}">Open workspace</button>
               </article>
             `;
           })
@@ -311,6 +334,109 @@
       const formatCurrency = (value) => new Intl.NumberFormat(undefined, {
         maximumFractionDigits: 2
       }).format(Number(value || 0));
+
+      const chiefWorkspace = document.getElementById('chief-workspace');
+      const chiefTaskKey = 'ai-marketing-agency-chief-tasks-v1';
+      const chiefAgents = (data.employees || []).map((employee) => employee.name);
+      let chiefTasks = [];
+      try { chiefTasks = JSON.parse(localStorage.getItem(chiefTaskKey) || '[]'); } catch { chiefTasks = []; }
+      let latestChiefBrief = '';
+
+      const saveChiefTasks = () => localStorage.setItem(chiefTaskKey, JSON.stringify(chiefTasks));
+      const renderChiefTasks = () => {
+        const board = document.getElementById('chief-task-board');
+        document.getElementById('chief-task-total').textContent = `${chiefTasks.length} task(s)`;
+        if (!chiefTasks.length) {
+          board.innerHTML = '<p class="empty-state">No tasks yet. Add the first agency task above.</p>';
+          return;
+        }
+        board.innerHTML = chiefTasks.map((task, index) => `
+          <article class="chief-task">
+            <div><strong>${escapeHtml(task.title)}</strong><small>Owner: ${escapeHtml(task.owner)}${task.due ? ` · Due: ${escapeHtml(task.due)}` : ''}</small></div>
+            <select data-task-status="${index}" aria-label="Task status">
+              ${['To do','In progress','Completed','Blocked'].map((status) => `<option ${task.status === status ? 'selected' : ''}>${status}</option>`).join('')}
+            </select>
+            <button class="task-delete" type="button" data-delete-task="${index}" aria-label="Delete task">Delete</button>
+          </article>`).join('');
+      };
+
+      const openChiefWorkspace = (agentName) => {
+        if (agentName !== 'Chief of Staff') {
+          document.getElementById('chief-workspace-status').textContent = `${agentName} is represented as a role card. This first interactive workspace is for Chief of Staff.`;
+        } else {
+          document.getElementById('chief-workspace-status').textContent = 'Chief of Staff workspace ready.';
+        }
+        chiefWorkspace.hidden = false;
+        chiefWorkspace.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        renderChiefTasks();
+      };
+
+      document.getElementById('agent-grid').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-open-agent]');
+        if (button) openChiefWorkspace(button.dataset.openAgent);
+      });
+      document.getElementById('close-chief-workspace').addEventListener('click', () => { chiefWorkspace.hidden = true; });
+      document.getElementById('chief-task-owner').innerHTML = chiefAgents.map((name) => `<option>${escapeHtml(name)}</option>`).join('');
+      document.getElementById('chief-task-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const title = document.getElementById('chief-task-title').value.trim();
+        if (!title) return;
+        chiefTasks.unshift({
+          id: `task-${Date.now()}`,
+          title,
+          owner: document.getElementById('chief-task-owner').value,
+          due: document.getElementById('chief-task-due').value,
+          status: 'To do'
+        });
+        saveChiefTasks();
+        renderChiefTasks();
+        event.target.reset();
+        document.getElementById('chief-workspace-status').textContent = 'Task saved in this browser.';
+      });
+      document.getElementById('chief-task-board').addEventListener('change', (event) => {
+        const index = Number(event.target.dataset.taskStatus);
+        if (Number.isInteger(index) && chiefTasks[index]) {
+          chiefTasks[index].status = event.target.value;
+          saveChiefTasks();
+          renderChiefTasks();
+        }
+      });
+      document.getElementById('chief-task-board').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-delete-task]');
+        if (!button) return;
+        chiefTasks.splice(Number(button.dataset.deleteTask), 1);
+        saveChiefTasks();
+        renderChiefTasks();
+      });
+      document.getElementById('generate-chief-brief').addEventListener('click', () => {
+        const counts = ['To do','In progress','Completed','Blocked'].map((status) => `${status}: ${chiefTasks.filter((task) => task.status === status).length}`);
+        const lines = chiefTasks.length ? chiefTasks.map((task) => `- [${task.status}] ${task.title} — ${task.owner}${task.due ? ` (due ${task.due})` : ''}`) : ['- No tasks have been added yet.'];
+        latestChiefBrief = [
+          '# Daily Agency Brief',
+          `Date: ${new Date().toLocaleDateString()}`,
+          '',
+          '## Task summary',
+          counts.join(' | '),
+          '',
+          '## Task details',
+          ...lines,
+          '',
+          '## Manager notes',
+          'Review draft outputs and obtain human approval before publishing, sending messages, or spending budget.'
+        ].join('\\n');
+        document.getElementById('chief-brief-output').value = latestChiefBrief;
+        document.getElementById('chief-workspace-status').textContent = 'Daily brief generated. Copy it or save it from this browser.';
+      });
+      document.getElementById('copy-chief-brief').addEventListener('click', async () => {
+        const text = document.getElementById('chief-brief-output').value;
+        if (!text) { document.getElementById('chief-workspace-status').textContent = 'Generate the brief first.'; return; }
+        try {
+          await navigator.clipboard.writeText(text);
+          document.getElementById('chief-workspace-status').textContent = 'Brief copied to clipboard.';
+        } catch {
+          document.getElementById('chief-workspace-status').textContent = 'Clipboard access was blocked. Select and copy the brief manually.';
+        }
+      });
 
       const departmentButtons = document.querySelectorAll('[data-department]');
       const marketingView = document.getElementById('marketing-view');
