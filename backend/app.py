@@ -4,6 +4,8 @@ import os
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+import httpx
 
 from backend.analysis import analyze_sales, read_sales_dataset
 
@@ -59,9 +61,6 @@ async def analyze(file: UploadFile = File(...)):
 
     return result
 
-
-from pydantic import BaseModel, Field
-import httpx
 
 
 class CampaignBrief(BaseModel):
