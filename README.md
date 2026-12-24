@@ -1,32 +1,40 @@
 # AI Business Intelligence Agency
 
-A student-built prototype combining an **AI Marketing Agency** with a **Sales & Revenue Analytics** dashboard. It demonstrates a multi-role agency workflow, local task/report tracking, and a CSV/Excel analytics API.
+A student-built prototype combining an **AI Marketing Agency** with a **Sales & Revenue Analytics** dashboard. It demonstrates an eight-role marketing workflow, AI-assisted campaign planning with Groq, local task/report tracking, and a Python analytics API for CSV/Excel datasets.
 
-> **Project status:** Prototype. The marketing dashboard is published with GitHub Pages. The sales analytics API must be deployed separately before the online upload feature can be used. Dashboard tasks and reports are sample/local records. Outputs are drafts; human review is required.
+> **Project status:** Working prototype. The campaign-generation feature is connected to Groq through a FastAPI backend hosted on Render. The eight roles are represented as specialist contributions in one coordinated AI campaign-generation request; they are not eight independently running autonomous agents. Dashboard task records are stored in the user's browser. Generated campaign materials are drafts and require human review.
 
 ## Live demo
 
-- **Dashboard:** https://muskan5298.github.io/ai-marketing-agency/employees/chief-of-staff/dashboard/
+- **Marketing dashboard:** https://muskan5298.github.io/ai-marketing-agency/
+- **Backend health check:** https://ai-sales-revenue-api.onrender.com/api/health
+- **AI connection status:** https://ai-sales-revenue-api.onrender.com/api/ai/status
 - **Source code:** https://github.com/muskan5298/ai-marketing-agency
 
 ## Features
 
-### Marketing department
+### AI Marketing Agency
 
-The dashboard presents eight roles:
+The dashboard presents eight specialist roles:
 
-1. Chief of Staff : coordinates work and reviews the agency brief.
-2. Market Research Analyst : audience and competitor research.
-3. Content Creator : social and blog content drafts.
-4. SEO Specialist : keyword and metadata recommendations.
-5. Marketing Strategist : campaign strategy and channel direction.
-6. Performance Analyst : KPI and ROI review.
-7. Campaign Builder : channel plans and creative briefs.
-8. Technical Auditor : report completeness and accessibility checks.
+1. **Chief of Staff** — coordinates priorities, maintains the local task board, and prepares action briefs.
+2. **Market Research Analyst** — proposes audience and competitor research hypotheses and validation methods.
+3. **Content Creator** — drafts social-media and campaign copy.
+4. **SEO Specialist** — recommends keywords and metadata.
+5. **Marketing Strategist** — develops campaign positioning and channel strategy.
+6. **Performance Analyst** — defines KPIs and measurement methods.
+7. **Campaign Builder** — creates a channel schedule and budget allocation.
+8. **Technical Auditor** — reviews evidence, product claims, privacy, accessibility, and launch risks.
 
-The dashboard reads its display data from `employees/chief-of-staff/dashboard/data.json`. Local task records are stored in `employees/chief-of-staff/task-log.json`; Markdown reports are stored in `employees/chief-of-staff/reports/`.
+The **GlowCare Campaign Studio** sends a campaign brief to the Render API. The backend calls Groq using the secret `GROQ_API_KEY` stored in Render environment variables; the key is not stored in the browser or repository. The generated Markdown campaign pack includes strategy, audience assumptions, research hypotheses, captions, SEO recommendations, a schedule, KPIs, an evidence-based audit checklist, and prioritized next actions.
 
-### Sales & Revenue Analytics department
+The campaign prompt instructs the model not to invent product properties, certifications, research findings, completed audits, or measured results. Unsupported product attributes must be marked for brand confirmation. Audit items must distinguish information verified from the brief from work that remains unverified. Campaign budget allocations should reconcile to the supplied budget.
+
+Generated copy and recommendations are **AI drafts**, not verified market research or proof that real tasks, audits, advertising, or publishing have taken place. A human must validate product claims, legal requirements, platform policies, budget settings, and all campaign materials before launch.
+
+The dashboard's task board and saved campaign/report counters are prototype/local records stored in the browser; they are not a cloud CRM or shared project database.
+
+### Sales & Revenue Analytics
 
 Upload a CSV, XLSX, or XLS dataset through the Python API to calculate:
 
@@ -43,9 +51,21 @@ The API does not guess missing columns. Forecasts are estimates, not guarantees.
 ## Technology
 
 - HTML, CSS, and JavaScript dashboard
-- Python, FastAPI, Pandas, and OpenPyXL analytics API
+- Python, FastAPI, Pandas, OpenPyXL, and HTTPX backend
+- Groq chat-completions API for campaign generation
 - GitHub Pages for the static dashboard
-- Render blueprint in `render.yaml` for the separate API service
+- Render for the Python API
+
+## API endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/health` | Check API health |
+| GET | `/api/ai/status` | Check whether Groq is configured and show the selected model |
+| POST | `/api/campaign/generate` | Generate a campaign pack from a campaign brief |
+| POST | `/api/sales/analyze` | Analyze an uploaded CSV/Excel dataset |
+
+The campaign-generation endpoint accepts a JSON brief with `brand`, `product`, `goal`, `audience`, `budget`, and `duration`.
 
 ## Run locally
 
@@ -59,7 +79,7 @@ python3 -m http.server 8000
 
 Open `http://127.0.0.1:8000/employees/chief-of-staff/dashboard/`.
 
-### 2. Sales analytics API
+### 2. Backend API
 
 Use Python 3.10 or newer:
 
@@ -72,9 +92,15 @@ uvicorn backend.app:app --reload --host 127.0.0.1 --port 8001
 
 API health check: `http://127.0.0.1:8001/api/health`.
 
-In the dashboard's Sales & Revenue Analytics tab, set Backend URL to `http://127.0.0.1:8001`, select a CSV or Excel file, and choose **Analyze dataset**.
+For local AI campaign generation, set `GROQ_API_KEY` in your local environment before starting the API. Never commit the key to Git:
 
-### 3. Expected dataset columns
+```bash
+export GROQ_API_KEY="your_private_key"
+```
+
+In the dashboard's campaign studio, use `http://127.0.0.1:8001` as the API URL while testing locally.
+
+### 3. Sales analytics dataset
 
 A revenue column is required. The API recognizes aliases such as `revenue`, `sales`, `sales_amount`, `total`, `amount`, and `order_amount`.
 
@@ -101,20 +127,25 @@ order_id,date,product,customer_segment,revenue,cost
 1005,2026-03-03,Product B,New,230,120
 ```
 
-## Deploy the sales API on Render
+## Deployment
 
-The repository includes a Render blueprint at `render.yaml`.
+### GitHub Pages dashboard
 
-1. Sign in to Render and create a new Blueprint from this GitHub repository.
-2. Confirm the service named `ai-sales-revenue-api` and deploy it.
-3. Wait for the deployment to finish.
-4. Open `https://YOUR-SERVICE.onrender.com/api/health` and confirm it returns a healthy status.
-5. Open the published dashboard, select **Sales & Revenue Analytics**, and paste `https://YOUR-SERVICE.onrender.com` into the Backend URL field.
-6. Upload a small test CSV and verify the calculated results.
+The GitHub Actions workflow in `.github/workflows/pages.yml` publishes `employees/chief-of-staff/dashboard` as the Pages site root. Therefore, the live dashboard URL is:
 
-The CORS allowlist is configured for the GitHub Pages origin. If you host the dashboard elsewhere, update `CORS_ORIGINS` in Render.
+https://muskan5298.github.io/ai-marketing-agency/
 
-**Important:** GitHub Pages hosts only the static dashboard. It does not host the Python API. The API is not live until you deploy it to a backend host.
+### Render backend
+
+The FastAPI backend is deployed as the Render service `ai-sales-revenue-api`.
+
+Required Render environment variables:
+
+- `GROQ_API_KEY` — private Groq API key. Store it only as a Render secret; never put it in Git or frontend JavaScript.
+- `GROQ_MODEL` — optional model override. The application has a default model.
+- `CORS_ORIGINS` — allowed dashboard origins; the repository default includes the GitHub Pages origin.
+
+After deploying, check `/api/health` for service health and `/api/ai/status` for Groq configuration.
 
 ## Tests
 
@@ -125,16 +156,19 @@ pip install -r backend/requirements.txt
 python -m pytest backend/tests -q
 ```
 
-The test suite checks metric calculations, column aliases, invalid data rows, the health endpoint, and CSV upload behavior.
+The test suite checks metric calculations, column aliases, invalid data rows, the health endpoint, CSV upload behavior, and AI endpoint configuration behavior.
 
 ## Safety and limitations
 
-- Uploaded datasets are processed in memory; this prototype does not provide user accounts, persistent storage, or role-based access.
+- The application is a student prototype and does not provide production-grade user accounts, authentication, persistent shared task storage, or role-based access.
+- The eight specialist roles are coordinated through a single AI campaign-generation call; they are not eight separate autonomous processes.
+- The model can make mistakes. Generated market information, SEO suggestions, budgets, product statements, and audit recommendations must be checked by a human.
 - Do not upload personal, confidential, or regulated customer data.
+- Uploaded datasets are processed in memory; the API does not provide persistent analytics storage.
 - The API enforces a 20 MB upload limit and accepts CSV and Excel files.
 - The dashboard does not publish campaigns, send emails, or spend advertising money.
-- The marketing dashboard's task and report cards are prototype records, not a live CRM or Google Sheets integration.
-- No automatic daily email workflow is configured in this repository.
+- The task board and dashboard records are local to the browser and are not synchronized to Google Sheets or a CRM.
+- No automatic daily email workflow is configured.
 - Keep API keys and credentials out of Git. The root `.gitignore` excludes `.env` and common credential files.
 
 ## Repository layout
@@ -157,6 +191,6 @@ employees/
 render.yaml
 ```
 
-## License
+## License and attribution
 
-See [LICENSE](LICENSE) and [TRADEMARKS.md](TRADEMARKS.md) for the upstream project's license and attribution terms.
+See `LICENSE` and `TRADEMARKS.md` for the upstream project's license and attribution terms.
