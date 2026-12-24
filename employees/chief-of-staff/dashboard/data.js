@@ -89,7 +89,7 @@ window.__agencyData = {
       "status": "draft"
     },
     {
-      "name": "Maple & Bean demo campaign",
+      "name": "GlowCare skincare launch campaign",
       "status": "draft"
     }
   ],
