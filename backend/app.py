@@ -77,7 +77,7 @@ def ai_status():
     return {
         "configured": bool(os.getenv("GROQ_API_KEY")),
         "provider": "Groq",
-        "model": os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"),
+        "model": os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
     }
 
 
@@ -90,7 +90,7 @@ async def generate_campaign(brief: CampaignBrief):
             detail="AI is not configured yet. Add GROQ_API_KEY in your Render service environment variables, then redeploy.",
         )
 
-    model = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+    model = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
     system_prompt = (
         "You are the senior team of a responsible digital marketing agency. "
         "Create practical, specific, ethical marketing deliverables. "
