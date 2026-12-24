@@ -17,14 +17,14 @@ A student-built prototype combining an **AI Marketing Agency** with a **Sales & 
 
 The dashboard presents eight specialist roles:
 
-1. **Chief of Staff** — coordinates priorities, maintains the local task board, and prepares action briefs.
-2. **Market Research Analyst** — proposes audience and competitor research hypotheses and validation methods.
-3. **Content Creator** — drafts social-media and campaign copy.
-4. **SEO Specialist** — recommends keywords and metadata.
-5. **Marketing Strategist** — develops campaign positioning and channel strategy.
-6. **Performance Analyst** — defines KPIs and measurement methods.
-7. **Campaign Builder** — creates a channel schedule and budget allocation.
-8. **Technical Auditor** — reviews evidence, product claims, privacy, accessibility, and launch risks.
+1. **Chief of Staff** - coordinates priorities, maintains the local task board, and prepares action briefs.
+2. **Market Research Analyst** - proposes audience and competitor research hypotheses and validation methods.
+3. **Content Creator** - drafts social-media and campaign copy.
+4. **SEO Specialist** - recommends keywords and metadata.
+5. **Marketing Strategist** - develops campaign positioning and channel strategy.
+6. **Performance Analyst** - defines KPIs and measurement methods.
+7. **Campaign Builder** - creates a channel schedule and budget allocation.
+8. **Technical Auditor** - reviews evidence, product claims, privacy, accessibility, and launch risks.
 
 The **GlowCare Campaign Studio** sends a campaign brief to the Render API. The backend calls Groq using the secret `GROQ_API_KEY` stored in Render environment variables; the key is not stored in the browser or repository. The generated Markdown campaign pack includes strategy, audience assumptions, research hypotheses, captions, SEO recommendations, a schedule, KPIs, an evidence-based audit checklist, and prioritized next actions.
 
@@ -141,9 +141,9 @@ The FastAPI backend is deployed as the Render service `ai-sales-revenue-api`.
 
 Required Render environment variables:
 
-- `GROQ_API_KEY` — private Groq API key. Store it only as a Render secret; never put it in Git or frontend JavaScript.
-- `GROQ_MODEL` — optional model override. The application has a default model.
-- `CORS_ORIGINS` — allowed dashboard origins; the repository default includes the GitHub Pages origin.
+- `GROQ_API_KEY` - private Groq API key. Store it only as a Render secret; never put it in Git or frontend JavaScript.
+- `GROQ_MODEL` - optional model override. The application has a default model.
+- `CORS_ORIGINS` - allowed dashboard origins; the repository default includes the GitHub Pages origin.
 
 After deploying, check `/api/health` for service health and `/api/ai/status` for Groq configuration.
 
