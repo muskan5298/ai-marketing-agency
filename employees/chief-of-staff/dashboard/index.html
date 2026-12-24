@@ -57,6 +57,30 @@
           </article>
         </section>
 
+        <section class="panel campaign-studio" id="campaign-studio">
+          <div class="section-heading">
+            <div><p class="eyebrow">AI-powered campaign workspace</p><h2>GlowCare campaign studio</h2></div>
+            <span class="status-badge is-draft" id="ai-connection-status">Checking AI connection…</span>
+          </div>
+          <p class="muted">Generate a coordinated campaign pack using the specialist roles. Outputs are drafts for human review; research assumptions must be validated before launch.</p>
+          <form id="campaign-form" class="campaign-form">
+            <label>Brand<input id="campaign-brand" value="GlowCare" maxlength="80" required></label>
+            <label>Product<input id="campaign-product" value="Hydrating moisturiser" maxlength="120" required></label>
+            <label>Campaign goal<input id="campaign-goal" value="Launch a new product and build brand awareness" maxlength="300" required></label>
+            <label>Target audience<input id="campaign-audience" value="Young adults with dry or sensitive skin" maxlength="240" required></label>
+            <label>Indicative budget<input id="campaign-budget" value="€1,000" maxlength="80"></label>
+            <label>Duration<input id="campaign-duration" value="7 days" maxlength="60"></label>
+            <label class="campaign-api-field">Render API URL<input id="campaign-api-url" type="url" value="https://ai-sales-revenue-api.onrender.com" required></label>
+            <button class="upload-button" id="generate-campaign-button" type="submit">Generate AI campaign pack</button>
+          </form>
+          <p class="data-note" id="campaign-status" aria-live="polite">Checking whether AI generation is configured on the backend…</p>
+          <div class="campaign-output-wrap" id="campaign-output-wrap" hidden>
+            <div class="section-heading"><h3>Generated campaign deliverables</h3><div class="chief-brief-actions"><button class="department-button" id="copy-campaign-output" type="button">Copy report</button><button class="department-button" id="download-campaign-output" type="button">Download .md</button></div></div>
+            <pre id="campaign-output" class="campaign-output"></pre>
+            <small class="muted" id="campaign-model-label"></small>
+          </div>
+        </section>
+
         <section class="panel">
           <div class="section-heading">
             <h2>Agency team</h2>
@@ -436,6 +460,103 @@
         } catch {
           document.getElementById('chief-workspace-status').textContent = 'Clipboard access was blocked. Select and copy the brief manually.';
         }
+      });
+
+
+      // AI campaign studio: the API key remains on the server and is never sent to this page.
+      const campaignApiInput = document.getElementById('campaign-api-url');
+      const campaignApiKey = 'ai-marketing-agency-api-url-v1';
+      campaignApiInput.value = localStorage.getItem(campaignApiKey) || campaignApiInput.value;
+      const campaignStatus = document.getElementById('campaign-status');
+      const campaignOutput = document.getElementById('campaign-output');
+      const campaignOutputWrap = document.getElementById('campaign-output-wrap');
+      let lastCampaignMarkdown = localStorage.getItem('glowcare-campaign-pack-v1') || '';
+      if (lastCampaignMarkdown) {
+        campaignOutput.textContent = lastCampaignMarkdown;
+        campaignOutputWrap.hidden = false;
+      }
+      const checkAiConnection = async () => {
+        const api = campaignApiInput.value.trim().replace(/\/$/, '');
+        try {
+          const response = await fetch(api + '/api/ai/status');
+          const result = await response.json();
+          const badge = document.getElementById('ai-connection-status');
+          if (result.configured) {
+            badge.textContent = 'AI connected · ' + result.provider;
+            badge.className = 'status-badge is-active';
+            campaignStatus.textContent = 'AI provider is configured. Enter the campaign details and generate your campaign pack.';
+          } else {
+            badge.textContent = 'AI setup required';
+            badge.className = 'status-badge is-draft';
+            campaignStatus.textContent = 'Backend is online, but the Groq API key has not been configured on Render yet.';
+          }
+        } catch {
+          document.getElementById('ai-connection-status').textContent = 'Backend unavailable';
+          campaignStatus.textContent = 'Could not reach the Render API. Check the API URL and wait for the service to wake up.';
+        }
+      };
+      campaignApiInput.addEventListener('change', checkAiConnection);
+      checkAiConnection();
+
+      document.getElementById('campaign-form').addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const button = document.getElementById('generate-campaign-button');
+        const api = campaignApiInput.value.trim().replace(/\/$/, '');
+        const brief = {
+          brand: document.getElementById('campaign-brand').value.trim(),
+          product: document.getElementById('campaign-product').value.trim(),
+          goal: document.getElementById('campaign-goal').value.trim(),
+          audience: document.getElementById('campaign-audience').value.trim(),
+          budget: document.getElementById('campaign-budget').value.trim(),
+          duration: document.getElementById('campaign-duration').value.trim()
+        };
+        button.disabled = true;
+        button.textContent = 'Generating campaign…';
+        campaignStatus.textContent = 'The AI marketing team is preparing strategy, content, SEO, schedule, KPIs and audit checks. This may take up to a minute.';
+        campaignStatus.className = 'data-note';
+        localStorage.setItem(campaignApiKey, api);
+        try {
+          const response = await fetch(api + '/api/campaign/generate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(brief)
+          });
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.detail || 'Campaign generation failed.');
+          lastCampaignMarkdown = result.content;
+          localStorage.setItem('glowcare-campaign-pack-v1', lastCampaignMarkdown);
+          campaignOutput.textContent = lastCampaignMarkdown;
+          campaignOutputWrap.hidden = false;
+          document.getElementById('campaign-model-label').textContent = 'Generated with ' + result.provider + ' · ' + result.model + ' · Draft for human review';
+          campaignStatus.textContent = 'Campaign pack generated successfully. Review assumptions and claims before using it.';
+          campaignStatus.className = 'data-note';
+          campaignOutputWrap.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } catch (error) {
+          campaignStatus.textContent = error instanceof Error ? error.message : 'Could not generate the campaign.';
+          campaignStatus.className = 'data-note is-error';
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Generate AI campaign pack';
+        }
+      });
+      document.getElementById('copy-campaign-output').addEventListener('click', async () => {
+        if (!lastCampaignMarkdown) return;
+        try {
+          await navigator.clipboard.writeText(lastCampaignMarkdown);
+          campaignStatus.textContent = 'Campaign report copied.';
+        } catch {
+          campaignStatus.textContent = 'Clipboard blocked. Select the report and copy it manually.';
+        }
+      });
+      document.getElementById('download-campaign-output').addEventListener('click', () => {
+        if (!lastCampaignMarkdown) return;
+        const blob = new Blob([lastCampaignMarkdown], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'GlowCare-AI-Marketing-Campaign.md';
+        link.click();
+        URL.revokeObjectURL(url);
       });
 
       const departmentButtons = document.querySelectorAll('[data-department]');
