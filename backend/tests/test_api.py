@@ -42,3 +42,28 @@ def test_github_pages_cors_preflight():
     )
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "https://muskan5298.github.io"
+
+
+
+def test_ai_status_reports_unconfigured(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    response = client.get("/api/ai/status")
+    assert response.status_code == 200
+    assert response.json()["configured"] is False
+
+
+def test_campaign_generation_requires_server_key(monkeypatch):
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    response = client.post(
+        "/api/campaign/generate",
+        json={
+            "brand": "GlowCare",
+            "product": "Hydrating moisturiser",
+            "goal": "Launch the product",
+            "audience": "Young adults",
+            "budget": "€1,000",
+            "duration": "7 days",
+        },
+    )
+    assert response.status_code == 503
+    assert "GROQ_API_KEY" in response.json()["detail"]
