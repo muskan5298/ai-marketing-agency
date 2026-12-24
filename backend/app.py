@@ -109,10 +109,25 @@ async def generate_campaign(brief: CampaignBrief):
         "explicitly included in the brief. Provide a concrete action for every unverified item. "
         "BUDGET RULES: Treat the supplied budget as a hard maximum. Provide a line-item budget whose allocations "
         "sum exactly to the stated total, show the arithmetic, and ensure daily/channel spend figures reconcile "
-        "with those line items. Never exceed the budget; if currency or amount is unclear, ask for clarification "
-        "instead of inventing an amount. Distinguish planned allocation from actual spend. "
+        "with those line items. Before returning the report, independently add every daily spend amount and compare "
+        "it with the paid-media allocation; independently add every budget line and compare it with the hard total. "
+        "If any totals differ, correct the figures before answering. Do not label a schedule total as 500 when its "
+        "daily rows add to 440; show the correct daily allocation or revise the daily rows so they add exactly to "
+        "the stated channel allocation. Include a compact reconciliation showing line-item total, channel total, "
+        "daily schedule total, and grand total. Never exceed the budget; if currency or amount is unclear, ask for "
+        "clarification instead of inventing an amount. Distinguish planned allocation from actual spend. "
+        "EVIDENCE AND NUMBERS: Never invent influencer names, follower counts, rates, audience reach, survey sample "
+        "results, engagement benchmarks, platform fees, or performance outcomes. If these were not supplied, label "
+        "them 'To be confirmed' or 'Planning assumption' and give a validation step. Do not claim that a poll, "
+        "survey, A/B test, analytics setup, or campaign activity has already happened. Keep all projections clearly "
+        "labelled as estimates and explain their assumptions. "
         "CONTENT RULES: Do not include unsupported product claims in captions or SEO copy. Avoid dated keywords "
-        "and year-specific phrases unless the brief explicitly requests them. "
+        "and year-specific phrases unless the brief explicitly requests them. Count the meta title and meta "
+        "description characters, including spaces, and state the counts; keep the title at or below 60 characters "
+        "and description at or below 160 characters. If a limit is exceeded, rewrite it before returning. "
+        "COMPLETENESS CHECK: Before finalizing, verify that all nine requested sections are present, all tables "
+        "are complete, every amount uses the same currency, totals reconcile, and the final approval checklist "
+        "is included. Do not end a sentence or table midway. "
         "Return a polished Markdown report with these exact sections: "
         "1. Executive campaign strategy and reconciled budget; 2. Target audience and assumptions; "
         "3. Market research hypotheses to validate; 4. Content Creator: three Instagram captions with hooks and CTAs; "
@@ -140,7 +155,7 @@ async def generate_campaign(brief: CampaignBrief):
                 json={
                     "model": model,
                     "temperature": 0.6,
-                    "max_tokens": 2800,
+                    "max_tokens": 3800,
                     "messages": [
                         {"role": "system", "content": system_prompt},
                         {"role": "user", "content": user_prompt},
